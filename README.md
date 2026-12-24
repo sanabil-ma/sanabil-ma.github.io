@@ -1,8 +1,8 @@
 # Sanabil : le rendement de votre blé avant la moisson
 
-**[Ouvrir Sanabil](https://marouanjebrouni.github.io/sanabil/)** · en arabe, français, anglais et espagnol · sur ordinateur et sur téléphone
+**[Ouvrir Sanabil](https://sanabil-ma.github.io/)** · en arabe, français, anglais et espagnol · sur ordinateur et sur téléphone
 
-[![Sanabil sur ordinateur](captures/ordinateur.jpg)](https://marouanjebrouni.github.io/sanabil/)
+[![Sanabil sur ordinateur](captures/ordinateur.jpg)](https://sanabil-ma.github.io/)
 
 L'agriculteur trace son champ sur une carte satellite. Sanabil relit les images et la météo de toute la saison, puis donne un rendement en quintaux par hectare, sa fourchette, ce qui l'explique, et une note à télécharger en PDF.
 
@@ -34,8 +34,8 @@ Le modèle, les données et les scores sont dans **[prediction-rendement-ble](ht
 
 ## L'essayer sur son ordinateur
 
-    git clone https://github.com/marouanjebrouni/sanabil
-    cd sanabil
+    git clone https://github.com/sanabil-ma/sanabil-ma.github.io
+    cd sanabil-ma.github.io
     python -m http.server 8000
 
 Puis ouvrir http://localhost:8000. Une connexion Internet est nécessaire.
