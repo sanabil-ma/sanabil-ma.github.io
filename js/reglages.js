@@ -8,7 +8,7 @@ window.REGLAGES = {
   MAIL: "sanabilwheat@gmail.com",
 
   // Adresse publique du portail, une fois en ligne. Vide : le bouton de partage est caché.
-  ADRESSE: "https://marouanjebrouni.github.io/sanabil/",
+  ADRESSE: "https://sanabil-ma.github.io/",
 
   // Votre site, cité sur la page Contact.
   AUTEUR: "Marouan Jebrouni",
