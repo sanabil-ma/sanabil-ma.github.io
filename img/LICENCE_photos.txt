@@ -1,6 +1,6 @@
 Photos utilisées sous licence Unsplash (https://unsplash.com/license) : usage libre, y compris commercial.
 
-champ_vert, champ_mur, tuile_1, tuile_2, bande_verte, bande_mure : Dimitar Yanchev, unsplash.com/photos/TGPvqT4Qe7U
+champ_vert, champ_mur, partage, tuile_1, tuile_2, bande_verte, bande_mure : Dimitar Yanchev, unsplash.com/photos/TGPvqT4Qe7U
   La couleur dorée de la parcelle est une retouche : sur la photo d'origine, tous les champs sont verts.
 tuile_3 et la photo de la page Contact (js/photo_contact.js) : VUUIT, unsplash.com/photos/EIcnMAtVSZM
 epis : Quentin Menini, unsplash.com/photos/wRhVJ0Zfi7E

@@ -106,7 +106,8 @@ footer a:not(.bouton){text-underline-offset:4px}
 #trace{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 #trace .ligne{fill:rgba(242,193,78,.16);stroke:var(--or);stroke-width:2.6;stroke-linejoin:round}
 #trace circle{fill:#fff;stroke:#2a2208;stroke-width:1.6;pointer-events:auto;cursor:grab}
-#carte.trace #trace circle{pointer-events:none}
+#carte.trace #trace circle{pointer-events:none}#trace circle{touch-action:none}#trace .depart{fill:var(--or)}
+#b-finir{margin-top:16px}#b-finir:disabled{background:#e9e4d2;color:#7b745c;cursor:default;border-radius:var(--grain);transform:none}
 .maplibregl-ctrl-bottom-left{left:16px;bottom:10px;z-index:3;display:flex;flex-direction:row-reverse;align-items:flex-end;gap:4px}
 .maplibregl-ctrl-scale{background:none!important;border-color:#fff!important;color:#fff;font:400 12px/1.5 "Readex Pro",sans-serif!important;text-shadow:0 1px 3px #000}
 .maplibregl-ctrl-attrib{font:400 11.5px/1.5 "Readex Pro",sans-serif}

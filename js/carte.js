@@ -9,7 +9,7 @@
   const NORD = [[-10.1, 30.6], [-1.3, 35.95]];
   const vide = { type: "FeatureCollection", features: [] };
   const COTE = "#f2c14e";
-  let carte = null, pret = null, points = [], trace = null, poly = null, ble = null, balance = 0, svg = null, souris = null, ouverte = false, marge = {};
+  let carte = null, pret = null, points = [], trace = null, poly = null, ble = null, balance = 0, svg = null, souris = null, doigt = matchMedia("(pointer: coarse)").matches, dernier = null, ouverte = false, marge = {};
   // Deux façons de regarder la carte : à plat (2D) ou inclinée sur le vrai relief (3D). Le résultat s'ouvre toujours en 3D.
   let relief = false, res3d = true, cadreBle = null, demandes = 0;
   const ALTITUDE = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png";
@@ -59,13 +59,14 @@
     svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.id = "trace"; $("#carte").append(svg);
     svg.innerHTML = `<defs><clipPath id="dansChamp"><path/></clipPath><linearGradient id="lueur" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#f7d774" stop-opacity="0"/><stop offset=".86" stop-color="#f7d774" stop-opacity=".5"/><stop offset="1" stop-color="#fff6d8" stop-opacity=".95"/></linearGradient></defs><g id="balayage" clip-path="url(#dansChamp)" hidden><rect fill="url(#lueur)"/></g><path class="ligne"/><g class="coins"></g>`;
     carte.on("render", dessinerTrace); carte.on("resize", dessinerTrace);
-    carte.on("click", (e) => { if (trace) poserCoin(e.lngLat); });
-    carte.on("mousemove", (e) => { if (!trace) return; souris = e.lngLat; dessinerTrace(); dire("souris", e.point, etatTrace()); });
+    $("#carte").addEventListener("pointerdown", (e) => { doigt = e.pointerType !== "mouse"; }, true);   // au doigt, on vise moins juste et le double-clic n'arrive pas toujours
+    carte.on("click", (e) => { if (trace) poserCoin(e.lngLat, e.point); });
+    carte.on("mousemove", (e) => { if (!trace || doigt) return; souris = e.lngLat; dessinerTrace(); dire("souris", e.point, etatTrace()); });
     carte.on("mouseout", () => { souris = null; if (trace) dire("souris", null); });
-    carte.on("dblclick", (e) => { if (trace) { e.preventDefault(); retirerDoubles(); fermer(); } });
+    carte.on("dblclick", (e) => { if (trace) { e.preventDefault(); terminer(); } });
     carte.on("zoomend", () => dire("zoom", carte.getZoom())); carte.on("moveend", selon); carte.on("zoom", () => { if (relief && carte.getTerrain() && carte.getZoom() > LOIN + 0.5) sol(false); });
-    carte.on("zoomend", () => trace && dire("souris", undefined, etatTrace()));
-    document.addEventListener("keydown", (e) => { if (!trace) return; if (e.key === "Enter") { retirerDoubles(); fermer(); } if (e.key === "Escape") dire("annule"); if ((e.ctrlKey && e.key === "z") || e.key === "Backspace") { if (e.target.closest("input,select")) return; e.preventDefault(); undo(); } });
+    carte.on("zoomend", () => { if (!trace) return; if (!doigt) dire("souris", undefined, etatTrace()); dire("etape", etatTrace()); });
+    document.addEventListener("keydown", (e) => { if (!trace) return; if (e.key === "Enter" && !e.target.closest("button")) terminer(); if (e.key === "Escape") dire("annule"); if ((e.ctrlKey && e.key === "z") || e.key === "Backspace") { if (e.target.closest("input,select")) return; e.preventDefault(); undo(); } });
     return pret;
   }
 
@@ -91,16 +92,19 @@
 
   /* ---------- tracé, dessiné au-dessus de la carte pour suivre la souris sans retard ---------- */
   const etatTrace = () => (carte.getZoom() < 12.5 ? "loin" : points.length === 0 ? "un" : points.length < 3 ? "suite" : "fin");
-  function commencer() { effacer(); trace = true; points = []; carte.doubleClickZoom.disable(); $("#carte").classList.add("trace"); dessinerTrace(); }
-  function arreter() { trace = null; souris = null; $("#carte").classList.remove("trace"); carte && carte.doubleClickZoom.enable(); dire("souris", null); dessinerTrace(); }
-  function poserCoin(l) {
+  function commencer() { effacer(); trace = true; points = []; carte.doubleClickZoom.disable(); $("#carte").classList.add("trace"); dernier = null; dessinerTrace(); dire("coins", 0); dire("etape", etatTrace()); }
+  function arreter() { trace = null; souris = null; $("#carte").classList.remove("trace"); setTimeout(() => { if (!trace && carte) carte.doubleClickZoom.enable(); }, 600); dire("souris", null); dessinerTrace(); }   // le délai évite que le dernier double tap zoome la carte
+  function poserCoin(l, pt) {
+    const t = performance.now(), deux = doigt && dernier && t - dernier.t < 450 && Math.hypot(pt.x - dernier.x, pt.y - dernier.y) < 34; dernier = { t, x: pt.x, y: pt.y };
+    if (deux) return terminer();                                       // deux petits coups au même endroit : le champ est fini
     if (carte.getZoom() < 12.5) return sol(false, true), carte.flyTo({ center: l, zoom: Math.min(15, carte.getZoom() + 4.2), duration: calme ? 0 : 1500, essential: true, padding: marge });
-    if (points.length >= 3 && ecart(points[0], [l.lng, l.lat]) < 12) return fermer();
-    points.push([l.lng, l.lat]); dire("coins", points.length); dessinerTrace();
+    if (points.length >= 3 && ecart(points[0], [l.lng, l.lat]) < (doigt ? 26 : 12)) return fermer();
+    points.push([l.lng, l.lat]); dire("coins", points.length); dire("etape", etatTrace()); dessinerTrace();
   }
   const ecart = (a, b) => { const p = carte.project(a), q = carte.project(b); return Math.hypot(p.x - q.x, p.y - q.y); };
   function retirerDoubles() { while (points.length > 1 && ecart(points[points.length - 1], points[points.length - 2]) < 8) points.pop(); }
-  function undo() { points.pop(); dire("coins", points.length); dessinerTrace(); }
+  function undo() { points.pop(); dernier = null; dire("coins", points.length); dire("etape", etatTrace()); dessinerTrace(); }
+  function terminer() { retirerDoubles(); fermer(); }
   function fermer() { if (points.length < 3) return; const p = points.slice(); arreter(); poly = p; donnees(); setTimeout(() => dire("ferme", p), 60); }
 
   function dessinerTrace() {
@@ -112,7 +116,7 @@
     const montre = trace || svg.dataset.regler === "1", n = montre ? xy.length : 0;
     while (g.childElementCount > n) g.lastChild.remove();
     while (g.childElementCount < n) { const c = document.createElementNS("http://www.w3.org/2000/svg", "circle"); c.setAttribute("r", 6.5); g.append(c); }
-    if (montre) xy.forEach((q, i) => { const c = g.children[i]; c.setAttribute("cx", q.x); c.setAttribute("cy", q.y); });
+    if (montre) xy.forEach((q, i) => { const c = g.children[i]; c.setAttribute("cx", q.x); c.setAttribute("cy", q.y); c.setAttribute("r", (doigt ? 9 : 6.5) + (trace && !i && n > 2 ? 2.5 : 0)); c.classList.toggle("depart", !!trace && !i && n > 2); });
     if (!svg.querySelector("#balayage").hasAttribute("hidden") && xy.length) { const y = xy.map((q) => q.y), x = xy.map((q) => q.x), r = svg.querySelector("rect"), y0 = Math.min(...y), H = Math.max(...y) - y0, h = H * 0.45, k = (performance.now() / 2300) % 1;
       r.setAttribute("x", Math.min(...x)); r.setAttribute("width", Math.max(...x) - Math.min(...x)); r.setAttribute("height", h); r.setAttribute("y", y0 - h + k * (H + h)); }
   }
@@ -131,8 +135,9 @@
   function regler(oui) { svg.dataset.regler = oui ? "1" : ""; dessinerTrace(); }
   function dessus(duree = 1500, recul = false) {                       // le champ vu d'aplomb ; avec du recul pour la photo de la note
     sol(false, true);
-    const c = recul ? cadrer(bornes(), 0.3, 0.6) : relief ? cadrer(bornes(), 0.7, 0.7) : cadrer(bornes(), 0.8, 0.76);
-    return new Promise((ok) => { carte.easeTo({ center: c.center, zoom: c.zoom, pitch: relief && !recul ? 52 : 0, bearing: 0, padding: marge, duration: calme ? 0 : duree, essential: true }); carte.once("moveend", ok); });
+    const avant = marge, tel = innerWidth <= 760 && marge.bottom > innerHeight * 0.4; if (tel) marge = { ...marge, top: 172, bottom: Math.max(marge.bottom, Math.min(376, innerHeight * 0.58) + 16) };   // téléphone : aucun coin sous les boutons de la carte
+    const c = recul ? cadrer(bornes(), 0.3, 0.6) : tel ? cadrer(bornes(), 0.62, relief ? 0.7 : 0.88) : relief ? cadrer(bornes(), 0.7, 0.7) : cadrer(bornes(), 0.8, 0.76), padding = marge; marge = avant;
+    return new Promise((ok) => { carte.easeTo({ center: c.center, zoom: c.zoom, pitch: relief && !recul ? 52 : 0, bearing: 0, padding, duration: calme ? 0 : duree, essential: true }); carte.once("moveend", ok); });
   }
 
   /* ---------- 2D / 3D ---------- */
@@ -214,5 +219,5 @@
   const replier = () => { const a = $(".maplibregl-ctrl-attrib"); if (a) { a.classList.remove("maplibregl-compact-show"); a.removeAttribute("open"); } };
   function retirer() { balance = 0; pause = false; if (ble) { dire("vue", relief); tourner(relief); } if (carte && carte.getLayer("lieux")) carte.setLayoutProperty("lieux", "visibility", "visible"); if (ble) { carte.removeLayer("ble"); ble = null; } if (carte && carte.getLayer("sol")) { carte.setPaintProperty("sol", "fill-opacity", 0); carte.setPaintProperty("bord", "line-width", 3); } if (svg) { svg.querySelector("#balayage").setAttribute("hidden", ""); } }
 
-  racine.Carte = { vue, langue, creer, ouvrir, pays, lieu, marges, commencer, arreter, undo, fermer, definir, effacer, regler, dessus, photo, survoler, pousser, reposer, retirer, ecoute, zoom: (d) => carte && carte.easeTo({ zoom: carte.getZoom() + d, freezeElevation: true, duration: calme ? 0 : 380 }), get objet() { return carte; }, get poly() { return poly; }, get trace() { return !!trace; }, get relief() { return relief; } };
+  racine.Carte = { vue, langue, creer, ouvrir, pays, lieu, marges, commencer, arreter, undo, fermer, terminer, definir, effacer, regler, dessus, photo, survoler, pousser, reposer, retirer, ecoute, zoom: (d) => carte && carte.easeTo({ zoom: carte.getZoom() + d, freezeElevation: true, duration: calme ? 0 : 380 }), get objet() { return carte; }, get poly() { return poly; }, get trace() { return !!trace; }, get doigt() { return doigt; }, get relief() { return relief; } };
 })(window);

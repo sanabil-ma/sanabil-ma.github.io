@@ -93,9 +93,10 @@
   K.ecoute.annule = () => { K.arreter(); K.effacer(); mettre("debut"); };
   K.ecoute.souris = (pt, e) => { const c = $("#conseil"); if (pt === null) { c.classList.remove("la"); return; } c.textContent = t("champ." + e); if (pt) c.style.translate = `${pt.x + 18}px ${pt.y + 16}px`; c.classList.add("la"); };
   K.ecoute.zoom = (z) => ($("#legende").style.opacity = z < 9.2 && corps.dataset.etat === "question" ? 1 : 0);
-  K.ecoute.coins = (n) => ($("#b-undo").hidden = n < 1);
-  $("#b-tracer").onclick = $("#b-refaire").onclick = async () => { await K.creer(); dire(""); K.commencer(); mettre("cours"); $("#b-undo").hidden = true; };
-  $("#b-undo").onclick = () => K.undo(); $("#b-annuler").onclick = () => K.ecoute.annule();
+  K.ecoute.coins = (n) => { $("#b-undo").hidden = n < 1; $("#b-finir").disabled = n < 3; };
+  K.ecoute.etape = (e) => { if (phase === "cours" && K.doigt) $("#c-texte").textContent = t("champ.doigt." + e); };   // au doigt, la consigne suit dans le volet
+  $("#b-tracer").onclick = $("#b-refaire").onclick = async () => { await K.creer(); dire(""); mettre("cours"); K.commencer(); };
+  $("#b-finir").onclick = () => K.terminer(); $("#b-undo").onclick = () => K.undo(); $("#b-annuler").onclick = () => K.ecoute.annule();
   $("#b-exemple").onclick = async () => { await K.creer(); recevoir(D.exemple.poly); };
   $("#i-fichier").onchange = async (e) => {
     const f = e.target.files[0]; if (!f) return; await K.creer();
